@@ -3,9 +3,13 @@ import {
   ModuleFilePath,
   ModulePath,
   SourcePath,
+  parseAstroRoutePattern,
   tanStackSegmentsOfRoutePath,
 } from "@valbuild/core";
-import { isTanStackRoutesFolder } from "./getNextAppRouterSourceFolder";
+import {
+  isAstroPagesFolder,
+  isTanStackRoutesFolder,
+} from "./getNextAppRouterSourceFolder";
 
 export type PageNode = {
   type: "leaf";
@@ -148,11 +152,12 @@ export function getPageRouterSitemapTree(
 /**
  * The route pattern a page-router module serves, e.g. `/blogs/[blog]`.
  *
- * Written in Next's vocabulary for both routers on purpose: the pattern is read
+ * Written in Next's vocabulary for every router on purpose: the pattern is read
  * by `parseRoutePattern`, the sitemap and the Studio's key inputs, none of which
- * should have to know which framework the project uses. The TanStack branch
- * translates that framework's conventions into it; see
- * `tanStackSegmentsOfRoutePath` in `@valbuild/core` for the rules.
+ * should have to know which framework the project uses. The TanStack and Astro
+ * branches translate those frameworks' conventions into it; see
+ * `tanStackSegmentsOfRoutePath` and `parseAstroRoutePattern` in
+ * `@valbuild/core` for the rules.
  */
 export function getPatternFromModuleFilePath(
   moduleFilePath: string,
@@ -165,6 +170,14 @@ export function getPatternFromModuleFilePath(
     const segments = tanStackSegmentsOfRoutePath(routePath);
     // "" rather than "/" for the root, so it matches what the Next branch
     // returns for `/app/page.val.ts` — `parseRoutePattern` reads both as [].
+    return segments.length === 0 ? "" : `/${segments.join("/")}`;
+  }
+  if (isAstroPagesFolder(srcFolder)) {
+    // The whole path, not the part after the folder: core's parser is the one
+    // that validates the keys, and handing it the same input it gets there is
+    // what keeps the Studio's key inputs and validation from disagreeing about
+    // the underscore prefix or a rest parameter.
+    const segments = parseAstroRoutePattern(moduleFilePath);
     return segments.length === 0 ? "" : `/${segments.join("/")}`;
   }
   return (

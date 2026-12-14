@@ -54,6 +54,30 @@ describe("collectCreatableRouters", () => {
     expect(externalRouter?.moduleFilePath).toBe("/content/external.val.ts");
   });
 
+  test("reads an Astro page's pattern from its underscore-named module", () => {
+    // The key inputs of "Add page" are built from this. Read with the Next
+    // conventions, `_[slug].val.ts` would ask for a literal `_[slug].val.ts`.
+    const { pageRouters } = collectCreatableRouters(
+      {
+        ["/src/pages/_index.val.ts" as ModuleFilePath]: router("astro-router"),
+        ["/src/pages/blog/_[slug].val.ts" as ModuleFilePath]:
+          router("astro-router"),
+        ["/src/pages/docs/_[...path].val.ts" as ModuleFilePath]:
+          router("astro-router"),
+      },
+      {},
+    );
+    expect(pageRouters.map((r) => r.patternString)).toStrictEqual([
+      "/",
+      "/blog/[slug]",
+      "/docs/[...path]",
+    ]);
+    expect(pageRouters[2].routePattern).toStrictEqual([
+      { type: "literal", name: "docs" },
+      { type: "array-param", paramName: "path", optional: true },
+    ]);
+  });
+
   test("carries existing keys and the key description through", () => {
     // Existing keys let the form refuse a duplicate; the description is the
     // schema author's own explanation of what a key should look like.

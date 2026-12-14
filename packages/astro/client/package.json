@@ -1,0 +1,4 @@
+{
+  "main": "dist/valbuild-astro-client.cjs.js",
+  "module": "dist/valbuild-astro-client.esm.js"
+}

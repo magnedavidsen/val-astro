@@ -27,16 +27,31 @@ export function getTanStackRouterSourceFolder(moduleFilePath: ModuleFilePath) {
 }
 
 /**
+ * The folder an Astro site keeps its pages in.
+ *
+ * One answer rather than two: Astro's pages directory is `src/pages` and is
+ * not configurable, so there is no root-level `pages/` to look for — and
+ * accepting one would claim a Next Pages Router folder for the wrong framework.
+ */
+export function getAstroRouterSourceFolder(moduleFilePath: ModuleFilePath) {
+  if (moduleFilePath.startsWith("/src/pages/")) {
+    return "/src/pages";
+  }
+  return null;
+}
+
+/**
  * The route folder of whichever page router this module belongs to.
  *
- * The two conventions have disjoint prefixes — `app/` versus `routes/` — so a
- * module file path answers this on its own, which is what the Studio needs: it
- * walks every schema in the project and has no framework to ask.
+ * The conventions have disjoint prefixes — `app/`, `routes/` and `src/pages/`
+ * — so a module file path answers this on its own, which is what the Studio
+ * needs: it walks every schema in the project and has no framework to ask.
  */
 export function getPageRouterSourceFolder(moduleFilePath: ModuleFilePath) {
   return (
     getNextAppRouterSourceFolder(moduleFilePath) ??
-    getTanStackRouterSourceFolder(moduleFilePath)
+    getTanStackRouterSourceFolder(moduleFilePath) ??
+    getAstroRouterSourceFolder(moduleFilePath)
   );
 }
 
@@ -48,4 +63,12 @@ export function getPageRouterSourceFolder(moduleFilePath: ModuleFilePath) {
  */
 export function isTanStackRoutesFolder(srcFolder: string): boolean {
   return srcFolder === "/routes" || srcFolder === "/src/routes";
+}
+
+/**
+ * Whether a route folder is Astro's pages folder. Exported for the same reason
+ * as `isTanStackRoutesFolder`.
+ */
+export function isAstroPagesFolder(srcFolder: string): boolean {
+  return srcFolder === "/src/pages";
 }

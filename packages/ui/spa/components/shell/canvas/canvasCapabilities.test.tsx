@@ -44,7 +44,7 @@ describe("unansweredRequestError", () => {
 
   it("names both bindings for a bridge that does not say which it is", () => {
     expect(unansweredRequestError("readPageLog", {}, "0.153.5")).toMatch(
-      /Update @valbuild\/next or @valbuild\/tanstack, whichever the site uses, to 0\.153\.5 or later/,
+      /Update @valbuild\/next, @valbuild\/tanstack or @valbuild\/astro, whichever the site uses, to 0\.153\.5 or later/,
     );
   });
 
@@ -128,7 +128,7 @@ describe("the canvas asking the page", () => {
     ready({});
     if (logReader === null) throw new Error("no log reader");
     await expect(logReader({})).rejects.toThrow(
-      /@valbuild\/next or @valbuild\/tanstack/,
+      /@valbuild\/next, @valbuild\/tanstack or @valbuild\/astro/,
     );
     expect(posted.some((message) => message.type === "readPageLog")).toBe(
       false,
@@ -156,7 +156,7 @@ describe("the canvas asking the page", () => {
     expect(posted.some((message) => message.type === "readPage")).toBe(true);
     if (logReader === null) throw new Error("no log reader");
     await expect(logReader({})).rejects.toThrow(
-      /@valbuild\/next or @valbuild\/tanstack/,
+      /@valbuild\/next, @valbuild\/tanstack or @valbuild\/astro/,
     );
   });
 

@@ -60,7 +60,7 @@ export function unansweredRequestError(
   if (installed === undefined) {
     return (
       `The page in the preview cannot ${WHAT[request]}: its Val package is older than the Studio. ` +
-      `Update @valbuild/next or @valbuild/tanstack, whichever the site uses, to ${target}, then deploy the site (or restart its dev server).`
+      `Update @valbuild/next, @valbuild/tanstack or @valbuild/astro, whichever the site uses, to ${target}, then deploy the site (or restart its dev server).`
     );
   }
   const version = installed.version !== null ? ` ${installed.version}` : "";

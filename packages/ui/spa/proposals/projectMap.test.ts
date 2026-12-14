@@ -133,6 +133,71 @@ describe("the project's map", () => {
     ]);
   });
 
+  test("an Astro project: the pages directory's pages and endpoints", () => {
+    const map = buildProjectMap({
+      "astro.config.mjs": "",
+      "val.modules.ts": `export default modules(config, [{ def: () => import("./src/pages/blog/_[slug].val") }]);`,
+      "src/pages/index.astro": "",
+      "src/pages/about/index.astro": "",
+      "src/pages/blog/[slug].astro": `---
+import blogVal from "./_[slug].val";
+---
+<h1>{title}</h1>`,
+      "src/pages/blog/_[slug].val.ts": "",
+      "src/pages/docs/[...path].astro": "",
+      "src/pages/api/val/[...val].ts": "",
+      // Not routes: Astro leaves out what starts with an underscore.
+      "src/pages/_components/Card.astro": "",
+      "src/pages/blog/_helpers.ts": "",
+      "src/layouts/Base.astro": "",
+    });
+    expect(map.routes).toEqual([
+      {
+        pattern: "/",
+        file: "src/pages/index.astro",
+        content: null,
+        layout: false,
+      },
+      {
+        pattern: "/about",
+        file: "src/pages/about/index.astro",
+        content: null,
+        layout: false,
+      },
+      {
+        pattern: "/api/val/[[...val]]",
+        file: "src/pages/api/val/[...val].ts",
+        content: null,
+        layout: false,
+      },
+      {
+        pattern: "/blog/[slug]",
+        file: "src/pages/blog/[slug].astro",
+        content: "src/pages/blog/_[slug].val.ts",
+        layout: false,
+      },
+      {
+        pattern: "/docs/[[...path]]",
+        file: "src/pages/docs/[...path].astro",
+        content: null,
+        layout: false,
+      },
+    ]);
+    // The page imports its module from its frontmatter, which is not a
+    // `.ts` file: without reading it the module looks like nobody's.
+    expect(map.valFiles).toEqual([
+      {
+        path: "src/pages/blog/_[slug].val.ts",
+        registered: true,
+        importedBy: ["src/pages/blog/[slug].astro"],
+      },
+    ]);
+  });
+
+  test("a src/pages directory alone does not make a project Astro's", () => {
+    expect(buildProjectMap({ "src/pages/index.tsx": "" }).routes).toEqual([]);
+  });
+
   test("a project with no routes and no Val still gets its files", () => {
     expect(projectMapText(buildProjectMap({ "index.js": "", "lib/a.js": "" })))
       .toBe(`### Files

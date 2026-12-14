@@ -1,0 +1,59 @@
+---
+import { valHead } from "@valbuild/astro/server";
+import { config } from "../../val.config";
+import { fetchVal, fetchValDraft } from "../val/val.server";
+import siteVal from "../content/site.val";
+
+interface Props {
+  title: string;
+}
+
+const site = await fetchVal(Astro, siteVal);
+const val = valHead(Astro, { config, draft: await fetchValDraft(Astro) });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{Astro.props.title}</title>
+    <Fragment set:html={val} />
+  </head>
+  <body>
+    <header>
+      <a href="/"><strong>{site.name}</strong></a>
+      <span>{site.tagline}</span>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>{site.footer}</footer>
+    <script>
+      import { startVal } from "@valbuild/astro/client";
+      startVal();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    font-family: system-ui, sans-serif;
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 0.75rem;
+  }
+  footer {
+    margin-top: 3rem;
+    color: #666;
+    font-size: 0.875rem;
+  }
+</style>

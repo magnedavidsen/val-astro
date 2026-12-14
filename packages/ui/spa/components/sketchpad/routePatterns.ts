@@ -3,8 +3,8 @@
  * is a type -- `/journal/[slug]` is every journal post -- and a page of that
  * type is the same route with each parameter filled in: `/journal/wool`.
  *
- * Next.js and TanStack spell a parameter differently (`[slug]`, `$slug`);
- * the Studio's routes come here in the `[slug]` spelling, and so do these.
+ * Next.js and Astro spell a parameter `[slug]` and TanStack `$slug`; the
+ * Studio's routes come here in the `[slug]` spelling, and so do these.
  */
 
 export type RouteSegment =

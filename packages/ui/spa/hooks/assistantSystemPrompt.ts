@@ -168,7 +168,7 @@ Never tell the user to navigate manually — offer to navigate for them instead.
 ## Understanding content types
 - object: a group of fields
 - record: a collection of items with the same shape (e.g. blog posts, products)
-  - router: next-app-router / tanstack-router — pages in this site, shown under "Pages" in the left menu
+  - router: next-app-router / tanstack-router / astro-router — pages in this site, shown under "Pages" in the left menu
   - router: external-url-router — external links, shown under "External Sites" in the left menu
   - mediaType: "images", "videos" or "files" — a media gallery grouped by directory
 - array: an ordered list of items

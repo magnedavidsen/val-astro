@@ -69,6 +69,17 @@ describe("/versions", () => {
     });
   });
 
+  test("names the Astro binding too", async () => {
+    const res = await get({
+      unsafelyAllowUnauthenticated: true,
+      versions: { core: "1.2.3", next: "0.1.0", framework: "astro" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.json).toMatchObject({
+      framework: { name: "astro", version: "0.1.0" },
+    });
+  });
+
   test("names no framework where no binding said which it is", async () => {
     const res = await get({
       unsafelyAllowUnauthenticated: true,

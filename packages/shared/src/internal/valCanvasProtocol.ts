@@ -203,7 +203,10 @@ export function bridgeAnswers(
 
 /** Which binding the page's bridge is, and its version: see `ready`. */
 export type CanvasBridgeInfo = {
-  /** The package the site installed: `@valbuild/next`, `@valbuild/tanstack`. */
+  /**
+   * The package the site installed: `@valbuild/next`, `@valbuild/tanstack`,
+   * `@valbuild/astro`.
+   */
   package: string;
   /** Its version, where it knows it. */
   version: string | null;

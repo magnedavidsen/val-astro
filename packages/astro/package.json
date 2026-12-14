@@ -1,0 +1,79 @@
+{
+  "name": "@valbuild/astro",
+  "description": "Val for Astro: hard-coded content - super-charged",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/valbuild/val.git"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "CMS",
+    "astro",
+    "withastro"
+  ],
+  "version": "0.159.13",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "main": "dist/valbuild-astro.cjs.js",
+  "module": "dist/valbuild-astro.esm.js",
+  "exports": {
+    ".": {
+      "module": "./dist/valbuild-astro.esm.js",
+      "default": "./dist/valbuild-astro.cjs.js"
+    },
+    "./bridge": {
+      "module": "./bridge/dist/valbuild-astro-bridge.esm.js",
+      "default": "./bridge/dist/valbuild-astro-bridge.cjs.js"
+    },
+    "./client": {
+      "module": "./client/dist/valbuild-astro-client.esm.js",
+      "default": "./client/dist/valbuild-astro-client.cjs.js"
+    },
+    "./server": {
+      "module": "./server/dist/valbuild-astro-server.esm.js",
+      "default": "./server/dist/valbuild-astro-server.cjs.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "dist/valbuild-astro.cjs.d.ts",
+  "preconstruct": {
+    "entrypoints": [
+      "./index.ts",
+      "./server/index.ts",
+      "./client/index.ts",
+      "./bridge/index.ts"
+    ],
+    "exports": true
+  },
+  "dependencies": {
+    "@valbuild/core": "workspace:*",
+    "@valbuild/react": "workspace:*",
+    "@valbuild/server": "workspace:*",
+    "@valbuild/shared": "workspace:*",
+    "@valbuild/ui": "workspace:*",
+    "@vercel/stega": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "jest-environment-jsdom": "^30.5.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "astro": ">=5.0.0",
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "bridge",
+    "client",
+    "server"
+  ]
+}

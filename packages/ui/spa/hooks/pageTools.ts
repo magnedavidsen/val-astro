@@ -654,7 +654,7 @@ async function interactOutcome(
     if (asks && request.approved === undefined) {
       return failure(
         "page-refused",
-        "The site's Val bridge did this without asking the person first, which it must: its answer was not used. Update @valbuild/next or @valbuild/tanstack, whichever the site uses, to the Studio's version.",
+        "The site's Val bridge did this without asking the person first, which it must: its answer was not used. Update @valbuild/next, @valbuild/tanstack or @valbuild/astro, whichever the site uses, to the Studio's version.",
         { retry: "never" },
       );
     }

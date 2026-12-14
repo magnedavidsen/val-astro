@@ -21,6 +21,9 @@ packages/ui/storybook-static/
 .tmp
 examples/next*/.val/*
 examples/tanstack/.val/*
+examples/astro/.val/*
+examples/astro/.astro/*
+examples/astro/**/*.astro
 
 pnpm-lock.yaml
 

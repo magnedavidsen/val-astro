@@ -30,7 +30,7 @@ export type DirectoryInstruction = { path: string; text: string };
 
 /** Directories that are never the project's own. */
 const SKIPPED_DIRECTORY =
-  /(?:^|\/)(?:node_modules|dist|build|out|coverage|\.git|\.next|\.output|\.tanstack|\.vercel|\.wrangler|\.turbo|\.cache)(?:\/|$)/;
+  /(?:^|\/)(?:node_modules|dist|build|out|coverage|\.git|\.next|\.output|\.tanstack|\.astro|\.vercel|\.wrangler|\.turbo|\.cache)(?:\/|$)/;
 
 /** `src/components/a/B.tsx` -> `src`, `src/components`, `src/components/a`. */
 function directoriesAbove(path: string): string[] {

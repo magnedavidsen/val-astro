@@ -1,0 +1,24 @@
+---
+import { valStudio } from "@valbuild/astro/server";
+import { config } from "../../../val.config";
+
+export const prerender = false;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Val Studio</title>
+  </head>
+  <body>
+    <Fragment set:html={valStudio(config)} />
+    <script>
+      import { registerValModules } from "@valbuild/astro/client";
+      import valModules from "../../../val.modules";
+      registerValModules(valModules);
+    </script>
+  </body>
+</html>

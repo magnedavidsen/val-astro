@@ -1,0 +1,23 @@
+---
+import { renderValRichText } from "@valbuild/astro/server";
+import { val } from "../../../val.config";
+import Layout from "../../layouts/Layout.astro";
+import { fetchValRoute } from "../../val/val.server";
+import postVal from "./_[slug].val";
+
+// The parameters come from Astro.params: /blog/first-post reads the entry
+// "/blog/first-post" of the module beside this file.
+const post = await fetchValRoute(Astro, postVal);
+if (post === null) {
+  return new Response("Not found", { status: 404 });
+}
+---
+
+<Layout title={val.raw(post.title)}>
+  <article>
+    <h1>{post.title}</h1>
+    <p><em>{post.summary}</em></p>
+    <div set:html={renderValRichText(post.body)} />
+  </article>
+  <p><a href="/">Back</a></p>
+</Layout>

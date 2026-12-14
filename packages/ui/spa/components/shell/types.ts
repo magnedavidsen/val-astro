@@ -613,7 +613,10 @@ export type ShellServerVersions =
   | {
       status: "success";
       /** Null where no binding said: the demo. */
-      framework: { name: "next" | "tanstack"; version: string } | null;
+      framework: {
+        name: "next" | "tanstack" | "astro";
+        version: string;
+      } | null;
       core: string;
       server: string;
     }

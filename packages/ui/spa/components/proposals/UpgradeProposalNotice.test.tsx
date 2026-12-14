@@ -45,6 +45,31 @@ test("names the Val it upgrades to, by the site's framework binding", () => {
   expect(screen.getByText("And 2 more packages")).toBeTruthy();
 });
 
+test("an Astro site's Val is its binding's version, not the first Val package's", () => {
+  // `@valbuild/core` comes first and moved differently: the site's Val is
+  // what its binding says, whichever binding that is.
+  expect(
+    describeUpgrade(
+      upgrade({
+        changes: [
+          {
+            name: "@valbuild/core",
+            from: "0.149.1",
+            to: "0.149.2",
+            kind: "patch",
+          },
+          {
+            name: "@valbuild/astro",
+            from: "0.149.4",
+            to: "0.149.7",
+            kind: "patch",
+          },
+        ],
+      }),
+    ).val,
+  ).toBe("Val 0.149.4 → 0.149.7");
+});
+
 test("Publish is the top bar's: the notice says which site it updates, and links the checks", () => {
   render(
     <UpgradeProposalNotice

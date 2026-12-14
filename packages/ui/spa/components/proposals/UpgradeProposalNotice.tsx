@@ -163,7 +163,7 @@ export function changeText(change: ProposalUpgrade["changes"][number]): string {
   return `${from ?? "new"} → ${to ?? "removed"}`;
 }
 
-const BINDINGS = ["@valbuild/tanstack", "@valbuild/next"];
+const BINDINGS = ["@valbuild/tanstack", "@valbuild/next", "@valbuild/astro"];
 
 const SECONDARY = cn(
   "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",

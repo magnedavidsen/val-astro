@@ -697,8 +697,47 @@ What is genuinely different in TanStack Start, and why:
 - **The Studio UI is router-agnostic.** `isPageRouter` in
   `packages/core/src/getSourcePathFromRoute.ts` is the single answer to "does
   this router's keys name routes of this site"; the sitemap, the Pages menu and
-  the add-a-page form all go through it. Adding a third framework means adding
-  a parser there, not another special case in the UI.
+  the add-a-page form all go through it. Adding a framework means adding a
+  parser there, not another special case in the UI.
+
+Astro (`@valbuild/astro`) is the third binding, and what it took outside its
+own package is the list of what the next one takes:
+
+- **A parser and a router in core**: `parseAstroRoutePattern` and
+  `astroRouter` (`"astro-router"`) in `packages/core/src/router.ts`, registered
+  in `PAGE_ROUTE_PATTERN_PARSERS`. That registry entry is also what makes a
+  deserialized schema find its route pattern again.
+- **The route folder in shared**: the Studio derives a pattern from the
+  module's FOLDER, not from the router id, so `getPageRouterSourceFolder` and
+  `getPatternFromModuleFilePath`
+  (`packages/shared/src/internal/getNextAppRouterSourceFolder.ts`,
+  `getSitemapTree.ts`) each need a branch. The registry entry alone gives a
+  router whose keys validate and whose add-a-page form asks for the wrong
+  segments. The Astro branch calls core's parser on the whole path.
+- **The assistant's project map** (`packages/ui/spa/proposals/projectMap.ts`)
+  detects routes from the files, per framework.
+- **The framework's name** where bindings are enumerated: the `/versions`
+  route (`ApiRoutes.ts`, `ValRouter.ts`, `ValServer.ts`), the Studio's version
+  list and upgrade notice, and the CLI's `getVersions`.
+
+The Astro route convention, and the part of it that is a trap:
+
+- **A page's module lives beside the page, with a leading underscore.**
+  `src/pages/blog/[slug].astro` is served by `src/pages/blog/_[slug].val.ts`;
+  `src/pages/index.astro` by `src/pages/_index.val.ts`. Astro turns every
+  `.ts`/`.js` file in `src/pages` into an endpoint unless the file or a folder
+  above it starts with `_`, so without the underscore the module becomes a
+  route of the site. The parser strips ONE leading `_` from the file name; a
+  file without it parses the same.
+- **A folder that starts with `_` is not routed at all**, so a module under one
+  is not a route module (`parseAstroRoutePattern` answers `[]`, as for any
+  path that is not under `src/pages`).
+- **Only `/src/pages`.** Astro's pages directory is not configurable and there
+  is no root-level `pages/`.
+- **Segments:** `index` as a file name adds none, `[param]` stays, and a rest
+  parameter `[...path]` becomes the optional catch-all `[[...path]]`, because
+  Astro's matches zero segments too. Astro has no route groups and no optional
+  single segment.
 
 Several TanStack-specific traps are recorded in
 [`architecture/quirks.md`](../architecture/quirks.md) under "TanStack Start" —

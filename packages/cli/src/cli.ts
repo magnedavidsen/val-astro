@@ -274,7 +274,7 @@ void main().catch((err) => {
 async function versions() {
   const foundVersions = getVersions();
   console.log(`${chalk.cyan("@valbuild/core")}: ${foundVersions.coreVersion}`);
-  // Only the framework package this project actually has. Printing the other
+  // Only the framework package this project actually has. Printing the others
   // as `undefined` reads as something missing rather than something absent.
   if (foundVersions.nextVersion) {
     console.log(
@@ -286,9 +286,18 @@ async function versions() {
       `${chalk.cyan("@valbuild/tanstack")}: ${foundVersions.tanstackVersion}`,
     );
   }
-  if (!foundVersions.nextVersion && !foundVersions.tanstackVersion) {
+  if (foundVersions.astroVersion) {
     console.log(
-      `${chalk.yellow("No framework package found")}: install @valbuild/next or @valbuild/tanstack`,
+      `${chalk.cyan("@valbuild/astro")}: ${foundVersions.astroVersion}`,
+    );
+  }
+  if (
+    !foundVersions.nextVersion &&
+    !foundVersions.tanstackVersion &&
+    !foundVersions.astroVersion
+  ) {
+    console.log(
+      `${chalk.yellow("No framework package found")}: install @valbuild/next, @valbuild/tanstack or @valbuild/astro`,
     );
   }
 }

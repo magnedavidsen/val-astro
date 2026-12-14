@@ -3,6 +3,7 @@ import type { SerializedSchema } from "./schema";
 import {
   parseNextJsRoutePattern,
   parseTanStackRoutePattern,
+  parseAstroRoutePattern,
   validateUrlAgainstPattern,
 } from "./router";
 
@@ -21,6 +22,7 @@ const PAGE_ROUTE_PATTERN_PARSERS: Record<
 > = {
   "next-app-router": parseNextJsRoutePattern,
   "tanstack-router": parseTanStackRoutePattern,
+  "astro-router": parseAstroRoutePattern,
 };
 
 /**

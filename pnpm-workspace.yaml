@@ -8,6 +8,7 @@ packages:
   - packages/next
   - packages/tanstack
   - packages/tanstack-build
+  - packages/astro
   - packages/react
   - packages/cli
   - packages/create
@@ -16,6 +17,7 @@ packages:
   - scenarios
   - examples/next
   - examples/tanstack
+  - examples/astro
   - packages/server/test/example-projects/*
 
 allowBuilds:

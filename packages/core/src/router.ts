@@ -424,6 +424,126 @@ export const tanstackRouter: ValRouter = {
   },
 };
 
+/**
+ * Parse an Astro route pattern out of a Val module file path.
+ *
+ * Astro routes by file, from `src/pages` and nowhere else (the folder is not
+ * configurable and there is no root-level `pages/`), so that is the only
+ * prefix accepted. A Val module for a page lives beside the page:
+ * `src/pages/blog/[slug].astro` is served content by
+ * `src/pages/blog/_[slug].val.ts`.
+ *
+ * The leading underscore is the part that is not obvious. Astro turns EVERY
+ * `.ts`/`.js` file in `src/pages` into an endpoint, and a `.val.ts` file is
+ * one of those: without the underscore the site would get a route at
+ * `/blog/[slug].val` whose module exports no handler. A file or folder whose
+ * name starts with `_` is what Astro leaves out of routing, so the module is
+ * named with one and the conventions are applied to the rest:
+ *
+ * - ONE leading `_` is stripped from the FILE name. A file without it parses
+ *   the same way — the underscore is something Astro needs, not something the
+ *   pattern depends on.
+ * - a FOLDER that starts with `_` takes everything in it out of routing, so a
+ *   module under one is not a route module at all
+ * - `index` is the directory's own route and contributes no segment
+ * - `[param]` is a dynamic segment
+ * - `[...path]` is a rest parameter. It matches ZERO or more segments in
+ *   Astro (`docs/[...path]` serves `/docs` too), so it is written as the
+ *   optional catch-all `[[...path]]`
+ *
+ * Astro has no route groups and no optional single segment, so there is
+ * nothing else to translate. The result is in the same vocabulary the other
+ * two parsers use, for the reason given on `parseTanStackRoutePattern`.
+ *
+ * - /src/pages/_index.val.ts          -> []
+ * - /src/pages/about/_index.val.ts    -> ["about"]
+ * - /src/pages/_about.val.ts          -> ["about"]
+ * - /src/pages/blog/_[slug].val.ts    -> ["blog", "[slug]"]
+ * - /src/pages/docs/_[...path].val.ts -> ["docs", "[[...path]]"]
+ * - /src/pages/[lang]/_index.val.ts   -> ["[lang]"]
+ */
+export function parseAstroRoutePattern(moduleFilePath: string): string[] {
+  const segments = astroRouteSegments(moduleFilePath);
+  if (segments === null) {
+    return [];
+  }
+  return segments;
+}
+
+/**
+ * The segments, or `null` when the path is not an Astro route module at all.
+ *
+ * Distinct from `parseAstroRoutePattern`'s empty array, which is a real
+ * answer: the root route `/` has no segments.
+ */
+function astroRouteSegments(moduleFilePath: string): string[] | null {
+  if (!moduleFilePath || typeof moduleFilePath !== "string") {
+    return null;
+  }
+  const match = moduleFilePath.match(/^\/src\/pages\/(.+)\.val\.[tj]sx?$/);
+  if (!match) {
+    return null;
+  }
+  const parts = match[1].split("/");
+  const folders = parts.slice(0, -1);
+  const fileName = parts[parts.length - 1];
+  // Astro excludes an underscore folder and everything below it from routing,
+  // so no page can be beside this module for it to serve.
+  if (folders.some((folder) => folder === "" || folder.startsWith("_"))) {
+    return null;
+  }
+  // Only one: `__draft.val.ts` beside a page that is itself named `_draft`
+  // cannot exist (Astro would not route that page), but stripping every
+  // underscore would make two different file names one route.
+  const pageName = fileName.startsWith("_") ? fileName.slice(1) : fileName;
+  if (pageName === "") {
+    return null;
+  }
+  // The directory's own route. Astro gives `index` this meaning as a file
+  // name only: a FOLDER named `index` is a literal segment.
+  const rawSegments = pageName === "index" ? folders : [...folders, pageName];
+  return rawSegments.map((rawSegment) => {
+    // A rest parameter. Optional, because Astro's is: `docs/[...path]` serves
+    // `/docs` with `path` undefined, so a required catch-all would refuse the
+    // key of a page the site serves.
+    const rest = rawSegment.match(/^\[\.\.\.([^[\]]+)\]$/);
+    return rest ? `[[...${rest[1]}]]` : rawSegment;
+  });
+}
+
+/**
+ * The router for an Astro site.
+ *
+ * Like `nextAppRouter` this does not belong in core — it is here for the same
+ * reason that one is: the serialized schema carries only a router id, so the
+ * thing that turns an id back into a validator has to be somewhere every
+ * consumer can reach.
+ */
+export const astroRouter: ValRouter = {
+  getRouterId: () => "astro-router",
+  getRoutePattern: (moduleFilePath) => parseAstroRoutePattern(moduleFilePath),
+  validate: (moduleFilePath, urlPaths) => {
+    const routePattern = parseAstroRoutePattern(moduleFilePath);
+    const errors: RouteValidationError[] = [];
+
+    for (const urlPath of urlPaths) {
+      const validation = validateUrlAgainstPattern(urlPath, routePattern);
+
+      if (!validation.isValid) {
+        errors.push({
+          error: {
+            message: `URL path "${urlPath}" does not match the route pattern for "${moduleFilePath}"`,
+            urlPath,
+            expectedPath: validation.expectedPath || null,
+          },
+        });
+      }
+    }
+
+    return errors;
+  },
+};
+
 export interface ValRouter {
   getRouterId(): string;
   /**

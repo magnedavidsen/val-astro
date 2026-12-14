@@ -139,7 +139,7 @@ export type ValServerOptions = {
    * the Studio's version list (`/versions`) and nowhere else. Absent where no
    * binding said -- the demo, a test -- and the list then names no framework.
    */
-  framework?: { name: "next" | "tanstack"; version: string };
+  framework?: { name: "next" | "tanstack" | "astro"; version: string };
   /**
    * Called after a save has applied its patches, with the files it produced.
    *

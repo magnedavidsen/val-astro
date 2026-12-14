@@ -10,14 +10,17 @@ export const getVersions = (): {
   coreVersion?: string;
   nextVersion?: string;
   tanstackVersion?: string;
+  astroVersion?: string;
 } => {
   const coreVersion = requireVersion("@valbuild/core", "core");
   const nextVersion = requireVersion("@valbuild/next", "next");
   const tanstackVersion = requireVersion("@valbuild/tanstack", "tanstack");
+  const astroVersion = requireVersion("@valbuild/astro", "astro");
   return {
     coreVersion: coreVersion || undefined,
     nextVersion: nextVersion || undefined,
     tanstackVersion: tanstackVersion || undefined,
+    astroVersion: astroVersion || undefined,
   };
 };
 

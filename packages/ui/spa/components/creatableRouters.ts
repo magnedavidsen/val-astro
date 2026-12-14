@@ -19,7 +19,7 @@ const EXTERNAL_ROUTER_ID = "external-url-router";
  */
 export type CreatableRouter = {
   moduleFilePath: ModuleFilePath;
-  /** Router id, e.g. `next-app-router`, `tanstack-router` or `external-url-router`. */
+  /** Router id, e.g. `next-app-router`, `tanstack-router`, `astro-router` or `external-url-router`. */
   routerId: string;
   /** Parsed pattern of the route, for the key inputs. */
   routePattern: RoutePattern[];
@@ -84,8 +84,8 @@ export function routePatternOfRouterModule(
  * A page-router module lives at the route it serves, so the route pattern is
  * the module path with the framework's file conventions stripped.
  *
- * `getPatternFromModuleFilePath` knows both sets of conventions; the fallback
- * is for a module that is under neither route folder, where stripping the Val
+ * `getPatternFromModuleFilePath` knows every set of conventions; the fallback
+ * is for a module that is under none of the route folders, where stripping the Val
  * suffix is the most that can honestly be said about it.
  */
 function routePatternSourceOf(moduleFilePath: ModuleFilePath): string {

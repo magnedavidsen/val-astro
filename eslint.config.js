@@ -270,6 +270,7 @@ module.exports = defineConfig([
       "packages/react/src/**/*.{ts,tsx}",
       "packages/next/src/**/*.{ts,tsx}",
       "packages/tanstack/src/**/*.{ts,tsx}",
+      "packages/astro/src/**/*.{ts,tsx}",
       "packages/mcp/src/**/*.{ts,tsx}",
       "packages/ui/spa/**/*.{ts,tsx}",
     ],
@@ -344,6 +345,9 @@ module.exports = defineConfig([
     // Same as the Next example: it has an eslint config of its own that adds
     // the Val plugin's rules, which the root config does not carry.
     "examples/tanstack",
+    // An Astro project: `.astro` files, which the root config has no parser
+    // for, and Astro's generated `.astro/` and `dist/`.
+    "examples/astro",
     "**/trials",
     "**/dist",
     "**/out",

@@ -1,0 +1,29 @@
+---
+import { renderValRichText } from "@valbuild/astro/server";
+import { val } from "../../val.config";
+import Layout from "../layouts/Layout.astro";
+import { fetchVal, fetchValRoute } from "../val/val.server";
+import pageVal from "./_index.val";
+import postsVal from "./blog/_[slug].val";
+
+const page = await fetchValRoute(Astro, pageVal);
+if (page === null) {
+  return new Response("Not found", { status: 404 });
+}
+const posts = await fetchVal(Astro, postsVal);
+---
+
+<Layout title={val.raw(page.title)}>
+  <h1>{page.title}</h1>
+  <div set:html={renderValRichText(page.intro)} />
+  <h2>{page.postsTitle}</h2>
+  <ul>
+    {
+      Object.entries(posts).map(([url, post]) => (
+        <li>
+          <a href={url}>{post.title}</a> – {post.summary}
+        </li>
+      ))
+    }
+  </ul>
+</Layout>

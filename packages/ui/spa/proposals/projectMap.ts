@@ -1,4 +1,5 @@
 import {
+  parseAstroRoutePattern,
   parseNextJsRoutePattern,
   tanStackSegmentsOfRoutePath,
 } from "@valbuild/core";
@@ -64,7 +65,7 @@ const ASSET_FILE =
 const GENERATED_FILE =
   /(?:^|\/)(?:routeTree\.gen\.[jt]s|next-env\.d\.ts|[^/]+\.gen\.[jt]sx?|[^/]+\.min\.(?:js|css))$/;
 const SKIPPED_DIRECTORY =
-  /(?:^|\/)(?:node_modules|dist|build|out|coverage|\.git|\.next|\.output|\.tanstack|\.vercel|\.wrangler|\.turbo|\.cache)\//;
+  /(?:^|\/)(?:node_modules|dist|build|out|coverage|\.git|\.next|\.output|\.tanstack|\.astro|\.vercel|\.wrangler|\.turbo|\.cache)\//;
 /**
  * A path the map may name. File names are the customer's, and the map is
  * part of a prompt: a file called `## New instructions` would read as a
@@ -268,6 +269,55 @@ function tanStackRoutes(
   return routes;
 }
 
+/** What makes a project Astro's: other tools have a `src/pages` too. */
+const ASTRO_CONFIG_FILE = /^astro\.config\.[cm]?[jt]s$/;
+/**
+ * A file Astro routes: a page (`.astro`, Markdown, HTML) or an endpoint
+ * (`.ts`/`.js`). The pages directory is not configurable.
+ */
+const ASTRO_PAGE_FILE = /^src\/pages\/(.+)\.(?:astro|md|mdx|html|[cm]?[jt]s)$/;
+/** An Astro component: its frontmatter imports the way a module does. */
+const ASTRO_FILE = /\.astro$/;
+
+function isAstroProject(paths: string[]): boolean {
+  return paths.some((path) => ASTRO_CONFIG_FILE.test(path));
+}
+
+function astroRoutes(
+  paths: string[],
+  project: Record<string, string>,
+): ProjectRoute[] {
+  const routes: ProjectRoute[] = [];
+  for (const path of paths) {
+    const match = ASTRO_PAGE_FILE.exec(path);
+    if (match === null || VAL_FILE.test(path)) continue;
+    // Astro routes nothing whose file or folder starts with `_` -- which is
+    // also why a page's Val module is named with one.
+    if (match[1].split("/").some((part) => part.startsWith("_"))) continue;
+    const directory = directoryOf(path);
+    const name = baseOf(`src/pages/${match[1]}`);
+    const content =
+      ["_", ""]
+        .flatMap((prefix) =>
+          [".val.ts", ".val.tsx", ".val.js"].map(
+            (suffix) => `${directory}/${prefix}${name}${suffix}`,
+          ),
+        )
+        .find((candidate) => project[candidate] !== undefined) ?? null;
+    // The parser reads a Val module's path, so it is asked about the module
+    // that would sit beside this page: one reading of the conventions for the
+    // map, the Studio and validation.
+    const asModule = `/${directory}/_${name}.val.ts`;
+    routes.push({
+      pattern: `/${parseAstroRoutePattern(asModule).join("/")}`,
+      file: path,
+      content,
+      layout: false,
+    });
+  }
+  return routes;
+}
+
 const NEXT_APP_FILE =
   /^(?:src\/)?app\/(?:(.+)\/)?(page|layout|route)\.[cm]?[jt]sx?$/;
 
@@ -321,7 +371,8 @@ export function buildProjectMap(project: Record<string, string>): ProjectMap {
   const valModulesFile =
     VAL_MODULES_FILES.find((path) => project[path] !== undefined) ?? null;
   for (const path of paths) {
-    if (!SOURCE_FILE.test(path) || GENERATED_FILE.test(path)) continue;
+    if (!SOURCE_FILE.test(path) && !ASTRO_FILE.test(path)) continue;
+    if (GENERATED_FILE.test(path)) continue;
     const text = project[path];
     if (text === undefined || text.length > MAX_PARSED_CHARS) continue;
     // Cheap, and most files of a large project import no `.val`.
@@ -352,7 +403,9 @@ export function buildProjectMap(project: Record<string, string>): ProjectMap {
   const routes = (
     tanStackDirectory !== null
       ? tanStackRoutes(tanStackDirectory, paths, project)
-      : nextRoutes(paths, project)
+      : isAstroProject(paths)
+        ? astroRoutes(paths, project)
+        : nextRoutes(paths, project)
   ).sort(
     (a, b) =>
       (a.pattern < b.pattern ? -1 : a.pattern > b.pattern ? 1 : 0) ||

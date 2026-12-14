@@ -393,6 +393,7 @@ export {
   parseNextJsRoutePattern,
   parseTanStackRoutePattern,
   tanStackSegmentsOfRoutePath,
+  parseAstroRoutePattern,
   validateUrlAgainstPattern,
   matchRoutePattern,
 } from "./router";
@@ -419,7 +420,12 @@ export type {
   ExternalUrlSchemePolicy,
   SchemeRejection,
 } from "./externalUrlSchemes";
-import { nextAppRouter, tanstackRouter, externalPageRouter } from "./router";
+import {
+  nextAppRouter,
+  tanstackRouter,
+  astroRouter,
+  externalPageRouter,
+} from "./router";
 import {
   describeSchemeRejection,
   isCheckableScheme,
@@ -540,6 +546,7 @@ const Internal = {
   joinModuleFilePathAndModulePath,
   nextAppRouter,
   tanstackRouter,
+  astroRouter,
   externalPageRouter,
   describeSchemeRejection,
   isCheckableScheme,

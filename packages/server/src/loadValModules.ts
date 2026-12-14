@@ -92,6 +92,12 @@ function isStubbedSpecifier(spec: string): boolean {
     spec.startsWith("react/") ||
     spec === "next" ||
     spec.startsWith("next/") ||
+    // Astro's own modules, and its virtual ones (`astro:content`,
+    // `astro:assets`, ...), which only exist inside Astro's Vite pipeline and
+    // would fail to RESOLVE here rather than merely misbehave.
+    spec === "astro" ||
+    spec.startsWith("astro/") ||
+    spec.startsWith("astro:") ||
     spec === "@valbuild/ui" ||
     spec === "@valbuild/react" ||
     spec.startsWith("@valbuild/react/")

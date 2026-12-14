@@ -16,7 +16,7 @@ type Versions = {
      */
     next?: string;
     /** Which binding `next` is the version of. */
-    framework?: "next" | "tanstack";
+    framework?: "next" | "tanstack" | "astro";
   };
 };
 import type { ValPatchStore } from "./ValOpsMemory";

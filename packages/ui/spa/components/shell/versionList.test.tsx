@@ -64,6 +64,15 @@ test("Next.js is named as Next.js", async () => {
   expect(screen.getByText("@valbuild/next")).toBeTruthy();
 });
 
+test("Astro is named as Astro", async () => {
+  await renderList({
+    ...tanstack,
+    framework: { name: "astro", version: "0.150.7" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Astro · Val 0.150.7" }));
+  expect(screen.getByText("@valbuild/astro")).toBeTruthy();
+});
+
 test("an older server is said to be older, with nothing to retry", async () => {
   await renderList({ status: "unsupported" });
   fireEvent.click(screen.getByRole("button", { name: "Val 0.150.8" }));

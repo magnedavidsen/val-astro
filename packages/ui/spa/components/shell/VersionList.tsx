@@ -4,9 +4,10 @@ import { cn } from "../designSystem/cn";
 import { copyText } from "../../utils/copyText";
 import { ShellServerVersions, ShellVersions } from "./types";
 
-const FRAMEWORK_LABEL: Record<"next" | "tanstack", string> = {
+const FRAMEWORK_LABEL: Record<"next" | "tanstack" | "astro", string> = {
   next: "Next.js",
   tanstack: "TanStack",
+  astro: "Astro",
 };
 
 type ServerState = { status: "loading" } | ShellServerVersions;

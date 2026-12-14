@@ -919,7 +919,11 @@ export const Api = {
             /** Null where no binding said: the demo, a test. */
             framework: z
               .object({
-                name: z.union([z.literal("next"), z.literal("tanstack")]),
+                name: z.union([
+                  z.literal("next"),
+                  z.literal("tanstack"),
+                  z.literal("astro"),
+                ]),
                 version: z.string(),
               })
               .nullable(),
