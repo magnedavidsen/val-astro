@@ -394,6 +394,7 @@ export {
   parseTanStackRoutePattern,
   tanStackSegmentsOfRoutePath,
   parseAstroRoutePattern,
+  getAstroPagesFolder,
   validateUrlAgainstPattern,
   matchRoutePattern,
 } from "./router";

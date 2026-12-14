@@ -579,7 +579,10 @@ export function KeyOfField({
     creatableRecordSchema?.router !== undefined &&
     referencedModuleFilePath !== undefined &&
     !isExternalRouter(creatableRecordSchema.router)
-      ? routePatternOfRouterModule(referencedModuleFilePath)
+      ? routePatternOfRouterModule(
+          referencedModuleFilePath,
+          creatableRecordSchema.router,
+        )
       : null;
   // What to write in the key box. The record's own key schema describes the key
   // itself ("Unique identifier for the author"), so it is the better answer

@@ -17,6 +17,10 @@ export type AstroRouteParams = Record<string, string | undefined>;
  * - /src/pages/docs/_[...path].val.ts + { path: "a/b" }      -> /docs/a/b
  * - /src/pages/docs/_[...path].val.ts + { path: undefined }  -> /docs
  * - /src/pages/_index.val.ts          + {}                   -> /
+ * - /web/pages/blog/_[slug].val.ts    + { slug: "hello" }    -> /blog/hello
+ *
+ * The last is a site with `srcDir: "./web"`: the pages folder is the first
+ * folder named `pages` in the module's path, whatever is before it.
  *
  * Astro hands a rest parameter over as ONE string with its slashes in it, and
  * as `undefined` for the page at the top - where Next hands over an array.
@@ -30,7 +34,7 @@ export function valRouteUrl(
   const srcFolder = getAstroRouterSourceFolder(filePath);
   if (srcFolder === null) {
     Internal.log.error(
-      `${methodName} was used with a Val module that is not in the /src/pages folder (${filePath}). Name the module after the page it belongs to, with an underscore so Astro does not serve it: /src/pages/blog/_[slug].val.ts beside /src/pages/blog/[slug].astro.`,
+      `${methodName} was used with a Val module that is not in the site's pages folder (${filePath}). Name the module after the page it belongs to, with an underscore so Astro does not serve it: /src/pages/blog/_[slug].val.ts beside /src/pages/blog/[slug].astro (or under <srcDir>/pages, for a site that sets srcDir).`,
     );
     return null;
   }

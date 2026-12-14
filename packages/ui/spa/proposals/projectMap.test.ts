@@ -1,5 +1,6 @@
 import type { PickedElement } from "@valbuild/shared/internal";
 import {
+  astroPagesDirectory,
   buildProjectMap,
   MAX_PROJECT_MAP_CHARS,
   pickedElementContext,
@@ -131,6 +132,50 @@ describe("the project's map", () => {
         importedBy: ["app/blogs/[blog]/page.tsx"],
       },
     ]);
+  });
+
+  test("an Astro project with its own srcDir", () => {
+    const pages = {
+      "val.modules.ts": "",
+      "web/pages/index.astro": "",
+      "web/pages/blog/[slug].astro": "",
+      "web/pages/blog/_[slug].val.ts": "",
+      // Not the pages directory of this site.
+      "src/pages/old.astro": "",
+    };
+    const routes = [
+      {
+        pattern: "/",
+        file: "web/pages/index.astro",
+        content: null,
+        layout: false,
+      },
+      {
+        pattern: "/blog/[slug]",
+        file: "web/pages/blog/[slug].astro",
+        content: "web/pages/blog/_[slug].val.ts",
+        layout: false,
+      },
+    ];
+    for (const config of [
+      `export default defineConfig({ srcDir: "./web", output: "server" });`,
+      `export default defineConfig({\n  srcDir: 'web/',\n});`,
+    ]) {
+      expect(
+        buildProjectMap({ "astro.config.mjs": config, ...pages }).routes,
+      ).toEqual(routes);
+    }
+    expect(astroPagesDirectory({ "astro.config.ts": `srcDir: "."` })).toBe(
+      "pages",
+    );
+    // Not a literal, or outside the project: the default.
+    expect(astroPagesDirectory({ "astro.config.ts": "srcDir: dir" })).toBe(
+      "src/pages",
+    );
+    expect(astroPagesDirectory({ "astro.config.ts": `srcDir: "../x"` })).toBe(
+      "src/pages",
+    );
+    expect(astroPagesDirectory({ "astro.config.mjs": "" })).toBe("src/pages");
   });
 
   test("an Astro project: the pages directory's pages and endpoints", () => {

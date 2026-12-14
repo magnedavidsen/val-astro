@@ -76,8 +76,9 @@ export function isExternalRouter(routerId: string): boolean {
  */
 export function routePatternOfRouterModule(
   moduleFilePath: ModuleFilePath,
+  routerId?: string,
 ): RoutePattern[] {
-  return parseRoutePattern(routePatternSourceOf(moduleFilePath));
+  return parseRoutePattern(routePatternSourceOf(moduleFilePath, routerId));
 }
 
 /**
@@ -88,12 +89,57 @@ export function routePatternOfRouterModule(
  * is for a module that is under none of the route folders, where stripping the Val
  * suffix is the most that can honestly be said about it.
  */
-function routePatternSourceOf(moduleFilePath: ModuleFilePath): string {
-  const srcFolder = getPageRouterSourceFolder(moduleFilePath);
+function routePatternSourceOf(
+  moduleFilePath: ModuleFilePath,
+  routerId?: string,
+): string {
+  const srcFolder = getPageRouterSourceFolder(moduleFilePath, routerId);
   if (srcFolder) {
     return getPatternFromModuleFilePath(moduleFilePath, srcFolder);
   }
   return moduleFilePath.replace(/\.val\.[tj]sx?$/, "");
+}
+
+/**
+ * The one route folder this project's pages live in, or `null` when it has
+ * no page router.
+ *
+ * The router modules are asked first, because they know their framework: an
+ * Astro site with `srcDir: "./app"` has its pages in `/app/pages`, while a
+ * plain content module beside them (`/app/content/site.val.ts`) only has a
+ * prefix to go by, and that prefix reads as Next's `/app`. The other modules
+ * are asked only when no router module answers.
+ */
+export function pageRouterSrcFolderOf(
+  schemas: Record<ModuleFilePath, SerializedSchema>,
+):
+  | { status: "success"; data: string | null }
+  | { status: "error"; error: string } {
+  const fromRouters = new Set<string>();
+  const fromOthers = new Set<string>();
+  for (const moduleFilePathS in schemas) {
+    const moduleFilePath = moduleFilePathS as ModuleFilePath;
+    const schema = schemas[moduleFilePath];
+    if (isRouterSchema(schema)) {
+      const srcFolder = getPageRouterSourceFolder(
+        moduleFilePath,
+        schema.router,
+      );
+      if (srcFolder) fromRouters.add(srcFolder);
+    } else {
+      const srcFolder = getPageRouterSourceFolder(moduleFilePath);
+      if (srcFolder) fromOthers.add(srcFolder);
+    }
+  }
+  const found = fromRouters.size > 0 ? fromRouters : fromOthers;
+  if (found.size > 1) {
+    return {
+      status: "error",
+      error: "Found multiple different src folders in the same project",
+    };
+  }
+  const [srcFolder] = found;
+  return { status: "success", data: srcFolder ?? null };
 }
 
 /**
@@ -119,7 +165,10 @@ export function collectCreatableRouters(
       source && typeof source === "object" && !Array.isArray(source)
         ? Object.keys(source)
         : [];
-    const routePattern = routePatternOfRouterModule(moduleFilePath);
+    const routePattern = routePatternOfRouterModule(
+      moduleFilePath,
+      schema.router,
+    );
     const entry: CreatableRouter = {
       moduleFilePath,
       routerId: schema.router,

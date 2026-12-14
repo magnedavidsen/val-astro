@@ -427,10 +427,12 @@ export const tanstackRouter: ValRouter = {
 /**
  * Parse an Astro route pattern out of a Val module file path.
  *
- * Astro routes by file, from `src/pages` and nowhere else (the folder is not
- * configurable and there is no root-level `pages/`), so that is the only
- * prefix accepted. A Val module for a page lives beside the page:
- * `src/pages/blog/[slug].astro` is served content by
+ * Astro routes by file, from the `pages` folder of its source directory:
+ * `src/pages` unless the site sets `srcDir`, and then `<srcDir>/pages`. A
+ * router gets a module's path and nothing of the site's configuration, so
+ * the source directory is read off the path: everything before the FIRST
+ * folder named `pages` (see `getAstroPagesFolder`). A Val module for a page
+ * lives beside the page: `src/pages/blog/[slug].astro` is served content by
  * `src/pages/blog/_[slug].val.ts`.
  *
  * The leading underscore is the part that is not obvious. Astro turns EVERY
@@ -461,6 +463,8 @@ export const tanstackRouter: ValRouter = {
  * - /src/pages/blog/_[slug].val.ts    -> ["blog", "[slug]"]
  * - /src/pages/docs/_[...path].val.ts -> ["docs", "[[...path]]"]
  * - /src/pages/[lang]/_index.val.ts   -> ["[lang]"]
+ * - /web/pages/blog/_[slug].val.ts    -> ["blog", "[slug]"]   (srcDir: "./web")
+ * - /pages/_about.val.ts              -> ["about"]            (srcDir: ".")
  */
 export function parseAstroRoutePattern(moduleFilePath: string): string[] {
   const segments = astroRouteSegments(moduleFilePath);
@@ -468,6 +472,34 @@ export function parseAstroRoutePattern(moduleFilePath: string): string[] {
     return [];
   }
   return segments;
+}
+
+/**
+ * What is before, and what is after, the first folder named `pages`.
+ *
+ * The first, so that a route which itself has a segment called `pages`
+ * (`src/pages/pages/[slug].astro`, the route `/pages/[slug]`) is read as one.
+ * The price is the mirror case: a source directory with a folder named
+ * `pages` in its own path (`srcDir: "./pages"`) cannot be told from that, and
+ * is not supported.
+ */
+const ASTRO_PAGE_MODULE = /^((?:\/[^/]+)*?\/pages)\/(.+)\.val\.[tj]sx?$/;
+
+/**
+ * The pages folder of the Astro site a route module belongs to
+ * (`/src/pages`, or `/<srcDir>/pages` for a site with its own `srcDir`), or
+ * `null` when the module is not under one.
+ *
+ * Only for a module already known to be an Astro route module - one whose
+ * schema is `.router(astroRouter)`. A path alone does not say that: a Next
+ * project may well keep `content/pages/home.val.ts`.
+ */
+export function getAstroPagesFolder(moduleFilePath: string): string | null {
+  if (!moduleFilePath || typeof moduleFilePath !== "string") {
+    return null;
+  }
+  const match = moduleFilePath.match(ASTRO_PAGE_MODULE);
+  return match ? match[1] : null;
 }
 
 /**
@@ -480,11 +512,11 @@ function astroRouteSegments(moduleFilePath: string): string[] | null {
   if (!moduleFilePath || typeof moduleFilePath !== "string") {
     return null;
   }
-  const match = moduleFilePath.match(/^\/src\/pages\/(.+)\.val\.[tj]sx?$/);
+  const match = moduleFilePath.match(ASTRO_PAGE_MODULE);
   if (!match) {
     return null;
   }
-  const parts = match[1].split("/");
+  const parts = match[2].split("/");
   const folders = parts.slice(0, -1);
   const fileName = parts[parts.length - 1];
   // Astro excludes an underscore folder and everything below it from routing,

@@ -271,16 +271,39 @@ function tanStackRoutes(
 
 /** What makes a project Astro's: other tools have a `src/pages` too. */
 const ASTRO_CONFIG_FILE = /^astro\.config\.[cm]?[jt]s$/;
-/**
- * A file Astro routes: a page (`.astro`, Markdown, HTML) or an endpoint
- * (`.ts`/`.js`). The pages directory is not configurable.
- */
-const ASTRO_PAGE_FILE = /^src\/pages\/(.+)\.(?:astro|md|mdx|html|[cm]?[jt]s)$/;
+/** A file Astro routes: a page (`.astro`, Markdown, HTML) or an endpoint. */
+const ASTRO_PAGE_EXTENSION = /\.(?:astro|md|mdx|html|[cm]?[jt]s)$/;
 /** An Astro component: its frontmatter imports the way a module does. */
 const ASTRO_FILE = /\.astro$/;
+/**
+ * `srcDir` as a site writes it in its config: a string literal. Anything
+ * computed is not followed, and the default is assumed.
+ */
+const ASTRO_SRC_DIR = /\bsrcDir\s*:\s*(["'`])([^"'`$\n]*)\1/;
 
 function isAstroProject(paths: string[]): boolean {
   return paths.some((path) => ASTRO_CONFIG_FILE.test(path));
+}
+
+/**
+ * The directory Astro routes from: `src/pages`, or `pages` under the
+ * `srcDir` the site's config sets. Without a trailing slash; `pages` itself
+ * for a site whose source directory is the project root.
+ */
+export function astroPagesDirectory(project: Record<string, string>): string {
+  const configFile = Object.keys(project).find((path) =>
+    ASTRO_CONFIG_FILE.test(path),
+  );
+  const config = configFile === undefined ? undefined : project[configFile];
+  const srcDir =
+    config === undefined || config.length > MAX_PARSED_CHARS
+      ? undefined
+      : ASTRO_SRC_DIR.exec(config)?.[2];
+  if (srcDir === undefined) return "src/pages";
+  const parts = srcDir.split("/").filter((part) => part !== "" && part !== ".");
+  // Outside the project: not something the map can name.
+  if (parts.includes("..")) return "src/pages";
+  return [...parts, "pages"].join("/");
 }
 
 function astroRoutes(
@@ -288,14 +311,18 @@ function astroRoutes(
   project: Record<string, string>,
 ): ProjectRoute[] {
   const routes: ProjectRoute[] = [];
+  const pagesDirectory = astroPagesDirectory(project);
   for (const path of paths) {
-    const match = ASTRO_PAGE_FILE.exec(path);
-    if (match === null || VAL_FILE.test(path)) continue;
+    if (!path.startsWith(`${pagesDirectory}/`)) continue;
+    if (!ASTRO_PAGE_EXTENSION.test(path) || VAL_FILE.test(path)) continue;
+    const relative = path
+      .slice(pagesDirectory.length + 1)
+      .replace(ASTRO_PAGE_EXTENSION, "");
     // Astro routes nothing whose file or folder starts with `_` -- which is
     // also why a page's Val module is named with one.
-    if (match[1].split("/").some((part) => part.startsWith("_"))) continue;
+    if (relative.split("/").some((part) => part.startsWith("_"))) continue;
     const directory = directoryOf(path);
-    const name = baseOf(`src/pages/${match[1]}`);
+    const name = baseOf(relative);
     const content =
       ["_", ""]
         .flatMap((prefix) =>
@@ -306,8 +333,10 @@ function astroRoutes(
         .find((candidate) => project[candidate] !== undefined) ?? null;
     // The parser reads a Val module's path, so it is asked about the module
     // that would sit beside this page: one reading of the conventions for the
-    // map, the Studio and validation.
-    const asModule = `/${directory}/_${name}.val.ts`;
+    // map, the Studio and validation. Asked under the default folder, since
+    // the map knows the pages directory from the config and the parser would
+    // have to read it off the path.
+    const asModule = `/src/pages/${relative.slice(0, relative.length - name.length)}_${name}.val.ts`;
     routes.push({
       pattern: `/${parseAstroRoutePattern(asModule).join("/")}`,
       file: path,

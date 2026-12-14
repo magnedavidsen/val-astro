@@ -2,6 +2,7 @@ import { ModuleFilePath, SerializedSchema } from "@valbuild/core";
 import {
   collectCreatableRouters,
   keepCreatableRouters,
+  pageRouterSrcFolderOf,
 } from "./creatableRouters";
 
 const router = (
@@ -22,6 +23,56 @@ const router = (
         },
       }
     : {}),
+});
+
+const content: SerializedSchema = { type: "object", items: {}, opt: false };
+
+describe("pageRouterSrcFolderOf", () => {
+  const folderOf = (schemas: Record<string, SerializedSchema>) =>
+    pageRouterSrcFolderOf(schemas as Record<ModuleFilePath, SerializedSchema>);
+
+  test("finds the default folder of each framework", () => {
+    expect(
+      folderOf({ "/app/blogs/[blog]/page.val.ts": router("next-app-router") }),
+    ).toStrictEqual({ status: "success", data: "/app" });
+    expect(
+      folderOf({ "/src/pages/_index.val.ts": router("astro-router") }),
+    ).toStrictEqual({ status: "success", data: "/src/pages" });
+    expect(folderOf({ "/content/site.val.ts": content })).toStrictEqual({
+      status: "success",
+      data: null,
+    });
+  });
+
+  test("an Astro site's own srcDir is read from its page modules", () => {
+    expect(
+      folderOf({
+        "/web/pages/_index.val.ts": router("astro-router"),
+        "/web/pages/blog/_[slug].val.ts": router("astro-router"),
+        "/web/content/site.val.ts": content,
+      }),
+    ).toStrictEqual({ status: "success", data: "/web/pages" });
+  });
+
+  test("a source directory named like another framework's folder is still Astro's", () => {
+    // srcDir: "./app". The content module's prefix reads as Next's `/app`;
+    // the page modules know better, and are the ones asked.
+    expect(
+      folderOf({
+        "/app/content/site.val.ts": content,
+        "/app/pages/_index.val.ts": router("astro-router"),
+      }),
+    ).toStrictEqual({ status: "success", data: "/app/pages" });
+  });
+
+  test("two different folders is an error", () => {
+    expect(
+      folderOf({
+        "/web/pages/_index.val.ts": router("astro-router"),
+        "/src/pages/_about.val.ts": router("astro-router"),
+      }).status,
+    ).toBe("error");
+  });
 });
 
 describe("collectCreatableRouters", () => {
@@ -75,6 +126,21 @@ describe("collectCreatableRouters", () => {
     expect(pageRouters[2].routePattern).toStrictEqual([
       { type: "literal", name: "docs" },
       { type: "array-param", paramName: "path", optional: true },
+    ]);
+  });
+
+  test("reads an Astro page's pattern under a custom srcDir", () => {
+    const { pageRouters } = collectCreatableRouters(
+      {
+        ["/web/pages/_index.val.ts" as ModuleFilePath]: router("astro-router"),
+        ["/app/pages/blog/_[slug].val.ts" as ModuleFilePath]:
+          router("astro-router"),
+      },
+      {},
+    );
+    expect(pageRouters.map((r) => r.patternString)).toStrictEqual([
+      "/",
+      "/blog/[slug]",
     ]);
   });
 

@@ -1,4 +1,4 @@
-import { ModuleFilePath } from "@valbuild/core";
+import { ModuleFilePath, getAstroPagesFolder } from "@valbuild/core";
 
 export function getNextAppRouterSourceFolder(moduleFilePath: ModuleFilePath) {
   if (moduleFilePath.startsWith("/app")) {
@@ -26,32 +26,45 @@ export function getTanStackRouterSourceFolder(moduleFilePath: ModuleFilePath) {
   return null;
 }
 
+/** The id `astroRouter` serializes to. */
+const ASTRO_ROUTER_ID = "astro-router";
+
 /**
- * The folder an Astro site keeps its pages in.
+ * The folder an Astro site keeps its pages in: `src/pages`, or the `pages`
+ * folder of the site's own `srcDir`.
  *
- * One answer rather than two: Astro's pages directory is `src/pages` and is
- * not configurable, so there is no root-level `pages/` to look for — and
- * accepting one would claim a Next Pages Router folder for the wrong framework.
+ * For a module that IS an Astro route module (its schema is
+ * `.router(astroRouter)`, or it was handed to `fetchValRoute`). The source
+ * directory is read off the path - see `getAstroPagesFolder` in core, which
+ * is the one reading of it - so asking this about any other module would
+ * claim every folder named `pages`, a Next Pages Router's included.
  */
 export function getAstroRouterSourceFolder(moduleFilePath: ModuleFilePath) {
-  if (moduleFilePath.startsWith("/src/pages/")) {
-    return "/src/pages";
-  }
-  return null;
+  return getAstroPagesFolder(moduleFilePath);
 }
 
 /**
  * The route folder of whichever page router this module belongs to.
  *
- * The conventions have disjoint prefixes — `app/`, `routes/` and `src/pages/`
- * — so a module file path answers this on its own, which is what the Studio
- * needs: it walks every schema in the project and has no framework to ask.
+ * With the module's router id, the answer is that router's own: an Astro site
+ * with `srcDir: "./app"` keeps its pages in `/app/pages`, which the prefix
+ * alone would hand to Next. Without one - the Studio also asks about modules
+ * that are not routers - only the default folders are recognised, whose
+ * prefixes are disjoint: `app/`, `routes/` and `src/pages/`.
  */
-export function getPageRouterSourceFolder(moduleFilePath: ModuleFilePath) {
+export function getPageRouterSourceFolder(
+  moduleFilePath: ModuleFilePath,
+  routerId?: string,
+) {
+  if (routerId === ASTRO_ROUTER_ID) {
+    return getAstroRouterSourceFolder(moduleFilePath);
+  }
   return (
     getNextAppRouterSourceFolder(moduleFilePath) ??
     getTanStackRouterSourceFolder(moduleFilePath) ??
-    getAstroRouterSourceFolder(moduleFilePath)
+    (routerId === undefined && moduleFilePath.startsWith("/src/pages/")
+      ? "/src/pages"
+      : null)
   );
 }
 
@@ -66,9 +79,11 @@ export function isTanStackRoutesFolder(srcFolder: string): boolean {
 }
 
 /**
- * Whether a route folder is Astro's pages folder. Exported for the same reason
- * as `isTanStackRoutesFolder`.
+ * Whether a route folder is an Astro pages folder: `/src/pages`, or
+ * `/<srcDir>/pages`. Exported for the same reason as
+ * `isTanStackRoutesFolder`, and asked after it - `/src/routes/pages` cannot
+ * come out of the detection above, but the order makes that not matter.
  */
 export function isAstroPagesFolder(srcFolder: string): boolean {
-  return srcFolder === "/src/pages";
+  return srcFolder === "/pages" || srcFolder.endsWith("/pages");
 }

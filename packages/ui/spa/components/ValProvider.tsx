@@ -73,10 +73,10 @@ import {
   ParentRef,
   SharedValConfig,
   ValClient,
-  getPageRouterSourceFolder,
   type ModuleVersion,
   type AITranscriptEntry,
 } from "@valbuild/shared/internal";
+import { pageRouterSrcFolderOf } from "./creatableRouters";
 import { isJsonArray } from "../utils/isJsonArray";
 import { readableProfilesError } from "../utils/readableProfilesError";
 import { describePublishRefusal } from "../utils/describePublishRefusal";
@@ -4540,26 +4540,7 @@ export function usePageRouterSrcFolder():
   const schemas = useSchemas();
   return useMemo(() => {
     if (schemas.status === "success") {
-      let currentSrcFolder: string | null = null;
-      for (const moduleFilePath in schemas.data) {
-        const maybeCurrentSrcFolder = getPageRouterSourceFolder(
-          moduleFilePath as ModuleFilePath,
-        );
-        if (maybeCurrentSrcFolder) {
-          if (currentSrcFolder === null) {
-            currentSrcFolder = maybeCurrentSrcFolder;
-          } else {
-            if (currentSrcFolder !== maybeCurrentSrcFolder) {
-              return {
-                status: "error",
-                error:
-                  "Found multiple different src folders in the same project",
-              };
-            }
-          }
-        }
-      }
-      return { status: "success", data: currentSrcFolder };
+      return pageRouterSrcFolderOf(schemas.data);
     }
     return schemas;
   }, [schemas]);

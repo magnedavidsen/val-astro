@@ -11,7 +11,7 @@ export default c.define(
   s.router(astroRouter, schema),
   {
     "/": {
-      title: "Hello from Astro (edited)",
+      title: "Hello from Astro",
       intro: [
         {
           tag: "p",

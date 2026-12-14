@@ -37,6 +37,10 @@ describe("valRouteUrl", () => {
     // ...and as undefined for the page at the top.
     ["/src/pages/docs/_[...path].val.ts", { path: undefined }, "/docs"],
     ["/src/pages/_[...path].val.ts", { path: undefined }, "/"],
+    // A site with its own srcDir: "./web", and "." (the project root).
+    ["/web/pages/blog/_[slug].val.ts", { slug: "hello" }, "/blog/hello"],
+    ["/web/pages/_index.val.ts", {}, "/"],
+    ["/pages/docs/_[...path].val.ts", { path: "a/b" }, "/docs/a/b"],
   ])("%s with %p is %s", (moduleFilePath, params, url) => {
     expect(valRouteUrl(pathOf(moduleFilePath), params, "fetchValRoute")).toBe(
       url,
@@ -55,7 +59,7 @@ describe("valRouteUrl", () => {
     expect(String(logged.mock.calls[0])).toContain("[slug]");
   });
 
-  test("a module outside src/pages is no page, and says where it belongs", () => {
+  test("a module outside a pages folder is no page, and says where it belongs", () => {
     expect(
       valRouteUrl(pathOf("/src/content/posts.val.ts"), {}, "fetchValRoute"),
     ).toBeNull();

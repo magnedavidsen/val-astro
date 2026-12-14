@@ -14,8 +14,10 @@ describe("getAstroRouterSourceFolder", () => {
   test.each<[string, string | null]>([
     ["/src/pages/_index.val.ts", "/src/pages"],
     ["/src/pages/blog/_[slug].val.ts", "/src/pages"],
-    // Astro's pages directory is always `src/pages`.
-    ["/pages/_index.val.ts", null],
+    // A site with its own srcDir: "./web", "." and "./app".
+    ["/web/pages/blog/_[slug].val.ts", "/web/pages"],
+    ["/pages/_index.val.ts", "/pages"],
+    ["/app/pages/_index.val.ts", "/app/pages"],
     ["/src/routes/index.val.ts", null],
     ["/app/page.val.ts", null],
     ["/content/authors.val.ts", null],
@@ -27,17 +29,51 @@ describe("getAstroRouterSourceFolder", () => {
     );
   });
 
-  test("getPageRouterSourceFolder answers for it too", () => {
-    expect(
-      getPageRouterSourceFolder("/src/pages/_index.val.ts" as ModuleFilePath),
-    ).toBe("/src/pages");
-  });
-
-  test("isAstroPagesFolder only accepts src/pages", () => {
+  test("isAstroPagesFolder accepts the pages folder of any source directory", () => {
     expect(isAstroPagesFolder("/src/pages")).toBe(true);
-    expect(isAstroPagesFolder("/pages")).toBe(false);
+    expect(isAstroPagesFolder("/web/pages")).toBe(true);
+    expect(isAstroPagesFolder("/pages")).toBe(true);
     expect(isAstroPagesFolder("/src/routes")).toBe(false);
     expect(isAstroPagesFolder("/app")).toBe(false);
+    expect(isAstroPagesFolder("/src/webpages")).toBe(false);
+  });
+});
+
+describe("getPageRouterSourceFolder", () => {
+  const folder = (path: string, routerId?: string) =>
+    getPageRouterSourceFolder(path as ModuleFilePath, routerId);
+
+  test("an astro router module is in its own pages folder, wherever that is", () => {
+    expect(folder("/src/pages/_index.val.ts", "astro-router")).toBe(
+      "/src/pages",
+    );
+    expect(folder("/web/pages/_index.val.ts", "astro-router")).toBe(
+      "/web/pages",
+    );
+    // srcDir: "./app" and "./src/routes": the prefix alone reads as Next's
+    // and TanStack's folder.
+    expect(folder("/app/pages/_index.val.ts", "astro-router")).toBe(
+      "/app/pages",
+    );
+    expect(folder("/src/routes/pages/_index.val.ts", "astro-router")).toBe(
+      "/src/routes/pages",
+    );
+    expect(folder("/src/content/site.val.ts", "astro-router")).toBeNull();
+  });
+
+  test("another router's module is never in an astro pages folder", () => {
+    expect(folder("/app/pages/page.val.ts", "next-app-router")).toBe("/app");
+    expect(folder("/src/pages/page.val.ts", "next-app-router")).toBeNull();
+    expect(folder("/content/pages/home.val.ts", "tanstack-router")).toBeNull();
+  });
+
+  test("without a router id only the default folders are recognised", () => {
+    expect(folder("/src/pages/_index.val.ts")).toBe("/src/pages");
+    expect(folder("/app/page.val.ts")).toBe("/app");
+    expect(folder("/src/routes/index.val.ts")).toBe("/src/routes");
+    // Any project may keep content in a folder called `pages`.
+    expect(folder("/content/pages/home.val.ts")).toBeNull();
+    expect(folder("/web/pages/_index.val.ts")).toBeNull();
   });
 });
 
@@ -56,6 +92,20 @@ describe("getPatternFromModuleFilePath for astro pages", () => {
       expected,
     );
   });
+
+  test.each<[string, string, string]>([
+    ["/web/pages/_index.val.ts", "/web/pages", ""],
+    ["/web/pages/blog/_[slug].val.ts", "/web/pages", "/blog/[slug]"],
+    ["/pages/docs/_[...path].val.ts", "/pages", "/docs/[[...path]]"],
+    ["/app/pages/_about.val.ts", "/app/pages", "/about"],
+  ])(
+    "with a custom srcDir, %s in %s -> %s",
+    (moduleFilePath, srcFolder, expected) => {
+      expect(getPatternFromModuleFilePath(moduleFilePath, srcFolder)).toBe(
+        expected,
+      );
+    },
+  );
 
   /*
    * The Studio's key inputs are built from this pattern and the keys are

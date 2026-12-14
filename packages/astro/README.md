@@ -175,6 +175,13 @@ does not try to serve it.
 | `src/pages/blog/[slug].astro`    | `src/pages/blog/_[slug].val.ts`    |
 | `src/pages/docs/[...path].astro` | `src/pages/docs/_[...path].val.ts` |
 
+A site that sets [`srcDir`](https://docs.astro.build/en/reference/configuration-reference/#srcdir)
+needs no setting in Val: the modules go beside the pages there too
+(`web/pages/blog/_[slug].val.ts` for `srcDir: "./web"`), and Val takes the
+folder named `pages` nearest the project root in a page module's path to be
+the pages directory. So the one thing a source directory cannot have is a
+folder called `pages` in its own path (`srcDir: "./pages"`).
+
 ```ts
 // src/pages/blog/_[slug].val.ts
 import { astroRouter, c, s } from "../../../val.config";

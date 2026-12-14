@@ -46,7 +46,7 @@ export const initVal = (
     unstable_decodeValPathsOfString: typeof decodeValPathsOfString;
   };
   /**
-   * The router of pages in `src/pages`: a module named after its page, with
+   * The router of pages in `src/pages` (or `<srcDir>/pages`): a module named after its page, with
    * an underscore so Astro does not serve it (`src/pages/blog/_[slug].val.ts`
    * beside `src/pages/blog/[slug].astro`), holds that page's content by URL.
    */

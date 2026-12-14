@@ -1,5 +1,6 @@
 import {
   astroRouter,
+  getAstroPagesFolder,
   parseAstroRoutePattern,
   validateUrlAgainstPattern,
 } from "./router";
@@ -40,12 +41,53 @@ describe("parseAstroRoutePattern", () => {
     expect(parseAstroRoutePattern(moduleFilePath)).toEqual(expected);
   });
 
-  test("a path that is not under src/pages/ has no pattern", () => {
+  /*
+   * A site may set `srcDir`, and then routes from `<srcDir>/pages`. The
+   * router is handed a path and no configuration, so the source directory is
+   * whatever is before the first folder named `pages`.
+   */
+  test.each<[string, string[]]>([
+    // srcDir: "./web"
+    ["/web/pages/_index.val.ts", []],
+    ["/web/pages/blog/_[slug].val.ts", ["blog", "[slug]"]],
+    // srcDir: "." - the project root
+    ["/pages/about/_index.val.ts", ["about"]],
+    // srcDir: "./app/src", and one that reads like another framework's folder
+    ["/app/src/pages/_about.val.ts", ["about"]],
+    ["/app/pages/docs/_[...path].val.ts", ["docs", "[[...path]]"]],
+    // The FIRST `pages` is the folder: a later one is a segment of the route.
+    ["/src/pages/pages/_[slug].val.ts", ["pages", "[slug]"]],
+    ["/web/pages/pages/_index.val.ts", ["pages"]],
+  ])("with a custom srcDir, %s -> %p", (moduleFilePath, expected) => {
+    expect(parseAstroRoutePattern(moduleFilePath)).toEqual(expected);
+  });
+
+  test.each<[string, string | null]>([
+    ["/src/pages/_index.val.ts", "/src/pages"],
+    ["/web/pages/blog/_[slug].val.ts", "/web/pages"],
+    ["/pages/_index.val.ts", "/pages"],
+    ["/app/src/pages/_about.val.ts", "/app/src/pages"],
+    ["/src/pages/pages/_[slug].val.ts", "/src/pages"],
+    ["/content/authors.val.ts", null],
+    // A module, or a folder, whose name only contains the word.
+    ["/src/pages.val.ts", null],
+    ["/src/webpages/_index.val.ts", null],
+    ["/src/pages/readme.md", null],
+    ["", null],
+  ])("getAstroPagesFolder(%p) is %p", (moduleFilePath, expected) => {
+    expect(getAstroPagesFolder(moduleFilePath)).toBe(expected);
+  });
+
+  test("an underscore folder in the source directory itself is not in the way", () => {
+    // Astro's rule is about what is inside the pages folder.
+    expect(parseAstroRoutePattern("/_site/pages/_about.val.ts")).toEqual([
+      "about",
+    ]);
+  });
+
+  test("a path that is not under a pages folder has no pattern", () => {
     expect(parseAstroRoutePattern("/content/authors.val.ts")).toEqual([]);
-    // Astro's pages directory is always `src/pages`: there is no root-level
-    // `pages/` the way TanStack has a root-level `routes/`.
-    expect(parseAstroRoutePattern("/pages/about/_index.val.ts")).toEqual([]);
-    expect(parseAstroRoutePattern("/app/src/pages/_about.val.ts")).toEqual([]);
+    expect(parseAstroRoutePattern("/src/pages.val.ts")).toEqual([]);
     // NOTE: this is the same answer as the root route. A module that is not a
     // route never reaches the router (the schema decides that), so the
     // ambiguity is not observable — see getSourcePathFromRoute, which only
