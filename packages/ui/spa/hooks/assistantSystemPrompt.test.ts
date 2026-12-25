@@ -44,7 +44,7 @@ describe("the content editor's prompt", () => {
     // the content editor's prompt in passing: if this fails and you meant
     // to change what a content editor's assistant is told, update the hash.
     expect(createHash("sha256").update(prompt).digest("hex")).toBe(
-      "083d233839a6ccd3eff575a246ce6f7f2ccfb39966d54e365d2ed7232704924a",
+      "c7ed927fa3c6e62335db8a89dc71786c4d8fdb6065f977ffe36b57af1265334b",
     );
   });
 
